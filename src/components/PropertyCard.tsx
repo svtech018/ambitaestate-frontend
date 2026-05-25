@@ -95,7 +95,7 @@ export default function PropertyCard({ property, index = 0 }: Props) {
             {property.listingType === 'RENT' && <span className="text-xs font-normal"> /mo</span>}
           </p>
           <p className="text-xs text-stone-400 mt-0.5">
-            Exact: ₹{property.price.toLocaleString('en-IN')}
+            Price: ₹{property.price.toLocaleString('en-IN')}
           </p>
           <p className="mt-0.5 text-sm text-stone-500">
             {property.city}, {property.state}
