@@ -128,11 +128,20 @@ export default function ReviewsPage() {
             {/* Text Reviews */}
             {hasText && (
               <div className="mb-20">
-                <div className="mb-12 text-center">
-                  <h2 className="font-serif text-3xl font-bold text-stone-900">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.6 }}
+                  className="mb-12 text-center"
+                >
+                  <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary-500">
+                    Written Reviews
+                  </p>
+                  <h2 className="mt-2 font-serif text-3xl font-bold text-stone-900">
                     Client Reviews ({textReviews.length})
                   </h2>
-                </div>
+                </motion.div>
 
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {textReviews.map((review, idx) => (
@@ -163,7 +172,7 @@ export default function ReviewsPage() {
                         </div>
                       )}
 
-                      <blockquote className="mt-4 font-serif text-sm leading-relaxed text-stone-700">
+                      <blockquote className="mt-4 font-serif text-sm leading-relaxed text-stone-700 line-clamp-4">
                         &ldquo;{review.reviewText}&rdquo;
                       </blockquote>
 
@@ -180,6 +189,13 @@ export default function ReviewsPage() {
                           )}
                         </div>
                       </div>
+
+                      <div className="mt-3 flex items-center gap-1 text-xs font-medium text-primary-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span>Read full review</span>
+                        <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      </div>
                     </motion.button>
                   ))}
                 </div>
@@ -189,14 +205,23 @@ export default function ReviewsPage() {
             {/* Video Reviews */}
             {hasVideo && (
               <div>
-                <div className="mb-12 text-center">
-                  <h2 className="font-serif text-3xl font-bold text-stone-900">
-                    Video Reviews ({videoReviews.length})
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.6 }}
+                  className="mb-12 text-center"
+                >
+                  <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary-500">
+                    Video Reviews
+                  </p>
+                  <h2 className="mt-2 font-serif text-3xl font-bold text-stone-900">
+                    See what they have to say ({videoReviews.length})
                   </h2>
-                </div>
+                </motion.div>
 
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {videoReviews.map((review) => {
+                  {videoReviews.map((review, idx) => {
                     const videoId = review.youtubeUrl ? extractYouTubeId(review.youtubeUrl) : null;
                     if (!videoId) return null;
                     return (
@@ -205,10 +230,10 @@ export default function ReviewsPage() {
                         initial={{ opacity: 0, scale: 0.95 }}
                         whileInView={{ opacity: 1, scale: 1 }}
                         viewport={{ once: true }}
-                        transition={{ duration: 0.4 }}
+                        transition={{ duration: 0.4, delay: idx * 0.05 }}
                         className="group overflow-hidden rounded-2xl bg-stone-50 shadow-md shadow-stone-200/50 transition-shadow hover:shadow-lg"
                       >
-                        <div className="aspect-[9/16] w-full sm:aspect-video">
+                        <div className="aspect-video w-full">
                           <iframe
                             src={`https://www.youtube.com/embed/${videoId}`}
                             className="h-full w-full"
