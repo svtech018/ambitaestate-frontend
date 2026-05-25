@@ -6,12 +6,6 @@ import type { Property } from '../types';
 const placeholderImg =
   'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80';
 
-function formatPrice(price: number): string {
-  if (price >= 10000000) return `₹${(price / 10000000).toFixed(1)} Cr`;
-  if (price >= 100000) return `₹${(price / 100000).toFixed(1)} L`;
-  return `₹${price.toLocaleString('en-IN')}`;
-}
-
 interface Props {
   property: Property;
   index?: number;
@@ -91,11 +85,8 @@ export default function PropertyCard({ property, index = 0 }: Props) {
             {property.title}
           </h3>
           <p className="mt-1 text-sm font-bold text-stone-700" style={{ fontFamily: 'Crimson Text, serif' }}>
-            {formatPrice(property.price)}
+            ₹{property.price.toLocaleString('en-IN')}
             {property.listingType === 'RENT' && <span className="text-xs font-normal"> /mo</span>}
-          </p>
-          <p className="text-xs text-stone-400 mt-0.5">
-            Price: ₹{property.price.toLocaleString('en-IN')}
           </p>
           <p className="mt-0.5 text-sm text-stone-500">
             {property.city}, {property.state}
