@@ -243,4 +243,10 @@ export const reviewService = {
     );
     return data.data;
   },
+  async getAllReviews(): Promise<Review[]> {
+    const { data } = await api.get<ApiResponse<Review[]>>(
+      '/reviews'
+    );
+    return data.data;
+  },
 };

@@ -8,6 +8,7 @@ import AdminLayout from './components/admin/AdminLayout';
 import HomePage from './pages/HomePage';
 import PropertiesPage from './pages/PropertiesPage';
 import PropertyDetailPage from './pages/PropertyDetailPage';
+import ReviewsPage from './pages/ReviewsPage';
 import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminPropertiesPage from './pages/admin/AdminPropertiesPage';
@@ -53,6 +54,18 @@ export default function App() {
               <Navbar />
               <div className="flex-1">
                 <PropertyDetailPage />
+              </div>
+              <Footer />
+            </div>
+          }
+        />
+        <Route
+          path="/reviews"
+          element={
+            <div className="flex min-h-screen flex-col bg-stone-50">
+              <Navbar />
+              <div className="flex-1">
+                <ReviewsPage />
               </div>
               <Footer />
             </div>
