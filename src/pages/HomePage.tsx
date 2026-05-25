@@ -4,7 +4,6 @@ import FeaturedProperties from '../components/FeaturedProperties';
 import ReviewsSection from '../components/ReviewsSection';
 import FAQSection from '../components/FAQSection';
 import ContactForm from '../components/ContactForm';
-import FloatingReviewsCarousel from '../components/FloatingReviewButton';
 
 export default function HomePage() {
   return (
@@ -15,7 +14,6 @@ export default function HomePage() {
       <ReviewsSection />
       <FAQSection />
       <ContactForm />
-      <FloatingReviewsCarousel />
     </main>
   );
 }
