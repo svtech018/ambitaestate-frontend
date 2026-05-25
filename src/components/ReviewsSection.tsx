@@ -11,11 +11,14 @@ function extractYouTubeId(url: string): string | null {
   return match?.[1] ?? null;
 }
 
+const CARDS_PER_PAGE = 4;
+
 export default function ReviewsSection() {
   const [textReviews, setTextReviews] = useState<Review[]>([]);
   const [videoReviews, setVideoReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     reviewService
@@ -33,6 +36,8 @@ export default function ReviewsSection() {
 
   const hasText = textReviews.length > 0;
   const hasVideo = videoReviews.length > 0;
+  const totalPages = Math.ceil(textReviews.length / CARDS_PER_PAGE);
+  const visibleReviews = textReviews.slice(page * CARDS_PER_PAGE, (page + 1) * CARDS_PER_PAGE);
 
   if (loading) {
     return (
@@ -123,64 +128,105 @@ export default function ReviewsSection() {
           </p>
         </motion.div>
 
-        {/* Text Reviews Grid */}
+        {/* Text Reviews Carousel */}
         {hasText && (
           <div className="mt-16">
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {textReviews.slice(0, 4).map((review, idx) => (
-                <motion.button
-                  key={review.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: idx * 0.1 }}
-                  onClick={() => setSelectedReview(review)}
-                  className="group overflow-hidden rounded-2xl bg-stone-50 p-6 shadow-md shadow-stone-200/50 transition-all hover:shadow-lg hover:shadow-stone-300/50 cursor-pointer text-left"
-                >
-                  {/* Stars */}
-                  {review.rating && (
-                    <div className="flex gap-1">
-                      {[...Array(5)].map((_, i) => (
-                        <svg
-                          key={i}
-                          className={`h-4 w-4 ${
-                            i < review.rating! ? 'text-amber-400' : 'text-stone-200'
-                          }`}
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                        </svg>
-                      ))}
-                    </div>
-                  )}
+            <div className="relative flex items-center gap-4">
+              {/* Prev Arrow */}
+              <button
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                aria-label="Previous reviews"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-stone-300 text-stone-500 transition-all hover:border-primary-500 hover:text-primary-600 disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
 
-                  <blockquote className="mt-4 font-serif text-sm leading-relaxed text-stone-700 line-clamp-4 group-hover:line-clamp-none transition-all">
-                    &ldquo;{review.reviewText}&rdquo;
-                  </blockquote>
+              <div className="grid min-w-0 flex-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {visibleReviews.map((review, idx) => (
+                  <motion.button
+                    key={review.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: idx * 0.07 }}
+                    onClick={() => setSelectedReview(review)}
+                    className="group overflow-hidden rounded-2xl bg-stone-50 p-6 shadow-md shadow-stone-200/50 transition-all hover:shadow-lg hover:shadow-stone-300/50 cursor-pointer text-left"
+                  >
+                    {/* Stars */}
+                    {review.rating && (
+                      <div className="flex gap-1">
+                        {[...Array(5)].map((_, i) => (
+                          <svg
+                            key={i}
+                            className={`h-4 w-4 ${
+                              i < review.rating! ? 'text-amber-400' : 'text-stone-200'
+                            }`}
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                        ))}
+                      </div>
+                    )}
 
-                  <div className="mt-4 flex items-center gap-3 border-t border-stone-200 pt-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700">
-                      {review.reviewerName.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-stone-900 text-sm">{review.reviewerName}</p>
-                      {review.reviewerRole && (
-                        <p className="truncate text-xs text-stone-500">{review.reviewerRole}</p>
-                      )}
-                    </div>
-                  </div>
+                    <blockquote className="mt-4 font-serif text-sm leading-relaxed text-stone-700 line-clamp-4">
+                      &ldquo;{review.reviewText}&rdquo;
+                    </blockquote>
 
-                  {/* Expand indicator */}
-                  <div className="mt-4 flex items-center gap-2 text-xs font-medium text-primary-600 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span>Read full review</span>
-                    <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                </motion.button>
-              ))}
+                    <div className="mt-4 flex items-center gap-3 border-t border-stone-200 pt-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700">
+                        {review.reviewerName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-stone-900 text-sm">{review.reviewerName}</p>
+                        {review.reviewerRole && (
+                          <p className="truncate text-xs text-stone-500">{review.reviewerRole}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Expand indicator */}
+                    <div className="mt-4 flex items-center gap-2 text-xs font-medium text-primary-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span>Read full review</span>
+                      <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </div>
+                  </motion.button>
+                ))}
+              </div>
+
+              {/* Next Arrow */}
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                disabled={page >= totalPages - 1}
+                aria-label="Next reviews"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-stone-300 text-stone-500 transition-all hover:border-primary-500 hover:text-primary-600 disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
             </div>
+
+            {/* Page dots */}
+            {totalPages > 1 && (
+              <div className="mt-6 flex justify-center gap-2">
+                {Array.from({ length: totalPages }).map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setPage(i)}
+                    aria-label={`Go to page ${i + 1}`}
+                    className={`h-2 rounded-full transition-all ${
+                      i === page ? 'w-6 bg-primary-500' : 'w-2 bg-stone-300 hover:bg-stone-400'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
 
