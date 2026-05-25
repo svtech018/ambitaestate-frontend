@@ -14,16 +14,22 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     void Promise.all([
-      adminPropertyService.getAll(0, 5).then((page) => setProperties(page.content)).catch(() => setProperties([])),
+      adminPropertyService.getAll(0, 500).then((page) => setProperties(page.content)).catch(() => setProperties([])),
       adminInquiryService.getAll(0, 5).then((page) => setInquiries(page.content)).catch(() => setInquiries([])),
       adminUserService.getAll(0, 5).then((page) => setUsers(page.content)).catch(() => setUsers([])),
     ]);
   }, []);
 
-  const cards = [
-    { label: 'Listings loaded', value: properties.length, tone: 'bg-primary-50 text-primary-700' },
-    { label: 'Recent inquiries', value: inquiries.length, tone: 'bg-amber-50 text-amber-700' },
-    { label: 'Visible staff', value: users.length, tone: 'bg-emerald-50 text-emerald-700' },
+  const totalProperties = properties.length;
+  const activeProperties = properties.filter((p) => p.status === 'ACTIVE').length;
+  const soldProperties = properties.filter((p) => p.status === 'SOLD').length;
+  const pendingProperties = properties.filter((p) => p.status === 'PENDING').length;
+
+  const statCards = [
+    { label: 'Total Listed', value: totalProperties, tone: 'bg-stone-50 text-stone-700', border: 'border-stone-200' },
+    { label: 'Active', value: activeProperties, tone: 'bg-emerald-50 text-emerald-700', border: 'border-emerald-200' },
+    { label: 'Sold', value: soldProperties, tone: 'bg-blue-50 text-blue-700', border: 'border-blue-200' },
+    { label: 'Pending', value: pendingProperties, tone: 'bg-amber-50 text-amber-700', border: 'border-amber-200' },
   ];
 
   return (
@@ -34,13 +40,30 @@ export default function AdminDashboardPage() {
         <p className="mt-4 max-w-2xl text-sm leading-7 text-stone-600">
           A single place for operational visibility across live inventory, fresh buyer outreach, and admin access control.
         </p>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {cards.map((card) => (
-            <article key={card.label} className={`rounded-3xl px-6 py-5 ${card.tone}`}>
-              <p className="text-sm uppercase tracking-[0.2em]">{card.label}</p>
-              <p className="mt-4 font-serif text-4xl">{card.value}</p>
+
+        {/* Property Stats */}
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+          {statCards.map((card) => (
+            <article key={card.label} className={`rounded-3xl border px-6 py-5 ${card.tone} ${card.border}`}>
+              <p className="text-xs uppercase tracking-[0.2em] font-medium">{card.label}</p>
+              <p className="mt-3 font-serif text-5xl">{card.value}</p>
+              <p className="mt-1 text-xs opacity-70">properties</p>
             </article>
           ))}
+        </div>
+
+        {/* Inquiry + User counts */}
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <article className="rounded-3xl bg-primary-50 text-primary-700 border border-primary-200 px-6 py-5">
+            <p className="text-xs uppercase tracking-[0.2em] font-medium">Recent inquiries</p>
+            <p className="mt-3 font-serif text-5xl">{inquiries.length}</p>
+            <p className="mt-1 text-xs opacity-70">shown (last 5)</p>
+          </article>
+          <article className="rounded-3xl bg-violet-50 text-violet-700 border border-violet-200 px-6 py-5">
+            <p className="text-xs uppercase tracking-[0.2em] font-medium">Admin users</p>
+            <p className="mt-3 font-serif text-5xl">{users.length}</p>
+            <p className="mt-1 text-xs opacity-70">shown (last 5)</p>
+          </article>
         </div>
       </section>
 

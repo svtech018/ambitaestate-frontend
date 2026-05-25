@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 
 const stats = [
   { value: '500+', label: 'Properties Sold' },
-  { value: '10+', label: 'Years Experience' },
+  { value: '15+', label: 'Years Experience' },
   { value: '200+', label: 'Happy Clients' },
 ];
 

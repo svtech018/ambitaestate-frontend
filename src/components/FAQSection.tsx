@@ -36,7 +36,7 @@ const faqs: FAQ[] = [
     id: 5,
     question: 'What areas do you specialize in?',
     answer:
-      'Our agency focuses on Arizona, with deep local knowledge and experience in both established neighborhoods and up-and-coming areas.',
+      'Our agency focuses on Mangaluru, with deep local knowledge and experience in both established neighborhoods and up-and-coming areas.',
   },
 ];
 

@@ -7,10 +7,15 @@ const HERO_IMAGE = heroModernHome;
 export default function HeroSection() {
   return (
     <section className="relative flex min-h-screen items-center justify-center overflow-hidden">
-      {/* Background image */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${HERO_IMAGE})` }}
+      {/* Background image — rendered as <img> so browser can discover & prioritise it early */}
+      <img
+        src={HERO_IMAGE}
+        alt=""
+        aria-hidden="true"
+        // @ts-ignore
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover"
       />
       {/* Base dark tint */}
       <div className="absolute inset-0 bg-black/50" />

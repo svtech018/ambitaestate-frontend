@@ -362,7 +362,12 @@ export default function AdminReviewsPage() {
                   </div>
                 </div>
                 <label className="block text-sm font-medium text-stone-700 md:col-span-2">
-                  <span className="mb-2 block">Review Text *</span>
+                  <div className="mb-2 flex items-center justify-between">
+                    <span>Review Text * (Write detailed reviews)</span>
+                    <span className="text-xs text-stone-500">
+                      {form.reviewText.length} characters
+                    </span>
+                  </div>
                   <textarea
                     id="review-reviewText"
                     value={form.reviewText}
@@ -371,9 +376,13 @@ export default function AdminReviewsPage() {
                       setFieldErrors((current) => ({ ...current, reviewText: undefined }));
                     }}
                     aria-invalid={Boolean(fieldErrors.reviewText)}
-                    className={`min-h-28 w-full rounded-xl border px-4 py-3 focus:outline-none focus:ring-1 ${fieldErrors.reviewText ? 'border-red-400 focus:border-red-500 focus:ring-red-500' : 'border-stone-300 focus:border-primary-500 focus:ring-primary-500'}`}
+                    className={`min-h-48 w-full rounded-xl border px-4 py-3 resize-none focus:outline-none focus:ring-1 ${fieldErrors.reviewText ? 'border-red-400 focus:border-red-500 focus:ring-red-500' : 'border-stone-300 focus:border-primary-500 focus:ring-primary-500'}`}
+                    placeholder="Write a detailed review. You can write as much as you want - all text will be displayed in the expandable review modal."
                     required
                   />
+                  <p className="mt-2 text-xs text-stone-500">
+                    Tip: Longer reviews will display with a "Read full review" link on the homepage.
+                  </p>
                   {fieldErrors.reviewText && <p className="mt-2 text-sm text-red-600">{fieldErrors.reviewText}</p>}
                 </label>
               </>

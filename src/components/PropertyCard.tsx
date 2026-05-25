@@ -50,7 +50,7 @@ export default function PropertyCard({ property, index = 0 }: Props) {
         className="group block overflow-hidden rounded-2xl bg-white shadow-md shadow-stone-200/50 transition-all hover:shadow-xl hover:shadow-stone-300/50"
       >
         {/* Image */}
-        <div className="relative aspect-[4/3] overflow-hidden bg-stone-200">
+        <div className="relative overflow-hidden bg-stone-200 aspect-[4/3]">
           {isLoading && (
             <div className="absolute inset-0 flex items-center justify-center bg-stone-100">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-stone-200 border-t-primary-500" />
@@ -59,17 +59,18 @@ export default function PropertyCard({ property, index = 0 }: Props) {
           <img
             src={image}
             alt={property.title}
-            className={`h-full w-full object-cover transition-all duration-500 group-hover:scale-110 ${
+            className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
               isLoading ? 'opacity-0' : 'opacity-100'
             }`}
             loading="lazy"
+            decoding="async"
             onLoad={() => setIsLoading(false)}
             onError={() => {
               setImageError(true);
               setIsLoading(false);
             }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/40 to-transparent pointer-events-none" />
 
           {/* Badges */}
           <div className="absolute left-4 top-4 flex gap-2">
@@ -82,24 +83,21 @@ export default function PropertyCard({ property, index = 0 }: Props) {
               </span>
             )}
           </div>
-
-          {/* Price overlay */}
-          <div className="absolute bottom-4 left-4">
-            <p className="font-serif text-2xl font-bold text-white">
-              {formatPrice(property.price)}
-              {property.listingType === 'RENT' && (
-                <span className="text-sm font-normal text-white/70">/mo</span>
-              )}
-            </p>
-          </div>
         </div>
 
         {/* Info */}
         <div className="p-5">
-          <h3 style={{ fontFamily: 'Crimson Text, serif', fontWeight: 400 }} className="text-lg text-stone-900 group-hover:text-primary-600 transition-colors">
+          <h3 className="text-lg font-bold text-primary-600 transition-colors">
             {property.title}
           </h3>
-          <p className="mt-1 text-sm text-stone-500">
+          <p className="mt-1 text-sm font-bold text-stone-700" style={{ fontFamily: 'Crimson Text, serif' }}>
+            {formatPrice(property.price)}
+            {property.listingType === 'RENT' && <span className="text-xs font-normal"> /mo</span>}
+          </p>
+          <p className="text-xs text-stone-400 mt-0.5">
+            Exact: ₹{property.price.toLocaleString('en-IN')}
+          </p>
+          <p className="mt-0.5 text-sm text-stone-500">
             {property.city}, {property.state}
           </p>
 

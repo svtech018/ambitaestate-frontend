@@ -14,6 +14,7 @@ export default function ReviewsSection() {
   const [textReviews, setTextReviews] = useState<Review[]>([]);
   const [videoReviews, setVideoReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedReview, setSelectedReview] = useState<Review | null>(null);
 
   useEffect(() => {
     reviewService
@@ -45,7 +46,63 @@ export default function ReviewsSection() {
   if (!hasText && !hasVideo) return null;
 
   return (
-    <section className="bg-white py-16 lg:py-24">
+    <>
+      {/* Expanded Review Modal */}
+      {selectedReview && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedReview(null)}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-8 shadow-2xl"
+          >
+            <div className="mb-6 flex items-start justify-between">
+              <div>
+                <h2 className="text-2xl font-bold text-stone-900">{selectedReview.reviewerName}</h2>
+                {selectedReview.reviewerRole && (
+                  <p className="mt-1 text-sm text-stone-500">{selectedReview.reviewerRole}</p>
+                )}
+              </div>
+              <button
+                onClick={() => setSelectedReview(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 transition-colors"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Stars */}
+            {selectedReview.rating && (
+              <div className="mb-4 flex gap-1">
+                {[...Array(5)].map((_, i) => (
+                  <svg
+                    key={i}
+                    className={`h-5 w-5 ${
+                      i < selectedReview.rating! ? 'text-amber-400' : 'text-stone-200'
+                    }`}
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                ))}
+              </div>
+            )}
+
+            {/* Full review text */}
+            <blockquote className="mt-6 font-serif text-lg leading-relaxed text-stone-700 border-l-4 border-primary-500 pl-6">
+              &ldquo;{selectedReview.reviewText}&rdquo;
+            </blockquote>
+          </motion.div>
+        </div>
+      )}
+
+      <section className="bg-white py-16 lg:py-24" data-reviews-section>
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -70,13 +127,14 @@ export default function ReviewsSection() {
           <div className="mt-16">
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {textReviews.slice(0, 4).map((review, idx) => (
-                <motion.div
+                <motion.button
                   key={review.id}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.4, delay: idx * 0.1 }}
-                  className="rounded-2xl bg-stone-50 p-6 shadow-md shadow-stone-200/50"
+                  onClick={() => setSelectedReview(review)}
+                  className="group overflow-hidden rounded-2xl bg-stone-50 p-6 shadow-md shadow-stone-200/50 transition-all hover:shadow-lg hover:shadow-stone-300/50 cursor-pointer text-left"
                 >
                   {/* Stars */}
                   {review.rating && (
@@ -96,7 +154,7 @@ export default function ReviewsSection() {
                     </div>
                   )}
 
-                  <blockquote className="mt-4 font-serif text-sm leading-relaxed text-stone-700 line-clamp-4">
+                  <blockquote className="mt-4 font-serif text-sm leading-relaxed text-stone-700 line-clamp-4 group-hover:line-clamp-none transition-all">
                     &ldquo;{review.reviewText}&rdquo;
                   </blockquote>
 
@@ -111,7 +169,15 @@ export default function ReviewsSection() {
                       )}
                     </div>
                   </div>
-                </motion.div>
+
+                  {/* Expand indicator */}
+                  <div className="mt-4 flex items-center gap-2 text-xs font-medium text-primary-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span>Read full review</span>
+                    <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </div>
+                </motion.button>
               ))}
             </div>
           </div>
@@ -171,5 +237,6 @@ export default function ReviewsSection() {
         )}
       </div>
     </section>
+    </>
   );
 }

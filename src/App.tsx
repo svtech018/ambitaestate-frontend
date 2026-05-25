@@ -14,6 +14,7 @@ import AdminPropertiesPage from './pages/admin/AdminPropertiesPage';
 import AdminInquiriesPage from './pages/admin/AdminInquiriesPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminReviewsPage from './pages/admin/AdminReviewsPage';
+import AdminPropertyFormPage from './pages/admin/AdminPropertyFormPage';
 
 export default function App() {
   return (
@@ -63,6 +64,8 @@ export default function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboardPage />} />
             <Route path="properties" element={<AdminPropertiesPage />} />
+            <Route path="properties/new" element={<AdminPropertyFormPage />} />
+            <Route path="properties/:id/edit" element={<AdminPropertyFormPage />} />
             <Route path="reviews" element={<AdminReviewsPage />} />
             <Route path="inquiries" element={<AdminInquiriesPage />} />
             <Route path="users" element={<AdminUsersPage />} />

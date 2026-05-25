@@ -49,9 +49,6 @@ function showBathrooms(type: PropertyType) {
 function showParking(type: PropertyType) {
   return type !== 'LAND_PLOTS' && type !== 'AGRICULTURE_LANDS';
 }
-function showYearBuilt(type: PropertyType) {
-  return type !== 'LAND_PLOTS' && type !== 'AGRICULTURE_LANDS';
-}
 
 export default function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -156,20 +153,47 @@ export default function PropertyDetailPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <div className="relative w-full overflow-hidden rounded-2xl bg-stone-200" style={{ aspectRatio: '16/9', maxHeight: '600px' }}>
+          <div className="relative w-full overflow-hidden rounded-2xl bg-stone-900" style={{ height: 'min(65vh, 600px)' }}>
             {imageLoadingStates.has(activeImage) && (
-              <div className="absolute inset-0 flex items-center justify-center bg-stone-100 z-10">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-stone-200 border-t-primary-500" />
+              <div className="absolute inset-0 flex items-center justify-center bg-stone-800 z-10">
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-stone-600 border-t-primary-500" />
               </div>
             )}
             <img
               src={imageErrors.has(activeImage) ? placeholderImg : getImageUrl(images[activeImage])}
               alt={property.title}
-              className="h-full w-full object-cover"
+              className="absolute inset-0 w-full h-full object-contain"
+              // @ts-ignore
+              fetchPriority="high"
+              decoding="async"
               onLoad={() => handleImageLoad(activeImage)}
               onError={() => handleImageError(activeImage)}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+
+            {/* Navigation Buttons */}
+            {images.length > 1 && (
+              <>
+                <button
+                  onClick={() => setActiveImage((activeImage - 1 + images.length) % images.length)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 hover:bg-white transition-all"
+                  aria-label="Previous image"
+                >
+                  <svg className="h-6 w-6 text-stone-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => setActiveImage((activeImage + 1) % images.length)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 hover:bg-white transition-all"
+                  aria-label="Next image"
+                >
+                  <svg className="h-6 w-6 text-stone-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </>
+            )}
 
             {/* Badges */}
             <div className="absolute left-3 top-3 flex gap-2 sm:left-6 sm:top-6">
@@ -199,6 +223,8 @@ export default function PropertyDetailPage() {
                     src={imageErrors.has(i) ? placeholderImg : getImageUrl(img)}
                     alt={`${property.title} ${i + 1}`}
                     className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
                     onError={() => handleImageError(i)}
                   />
                 </button>
@@ -221,14 +247,11 @@ export default function PropertyDetailPage() {
                 <h1 style={{ fontFamily: 'Crimson Text, serif', fontWeight: 400 }} className="text-4xl sm:text-5xl lg:text-6xl text-stone-900 leading-tight tracking-tight">
                   {property.title}
                 </h1>
-                <p className="mt-3 text-base sm:text-lg text-stone-500">
-                  {property.address}, {property.city}, {property.state}{' '}
-                  {property.zipCode}
-                </p>
+
               </div>
               <div className="sm:text-right">
-                <p className="font-serif text-3xl font-bold text-primary-600">
-                  {formatPrice(property.price)}
+                <p style={{ fontFamily: 'Crimson Text, serif', fontWeight: 700 }} className="text-3xl text-stone-900">
+                  <span className="text-base font-bold text-stone-900">Price: </span>{formatPrice(property.price)}
                 </p>
                 {property.listingType === 'RENT' && (
                   <p className="text-sm text-stone-500">per month</p>
@@ -254,12 +277,7 @@ export default function PropertyDetailPage() {
                 <p className="font-serif text-base font-bold text-stone-900 sm:text-xl">{formatArea(property.area, property.areaUnit)}</p>
                 <p className="mt-1 text-xs text-stone-500">Area</p>
               </div>
-              {showYearBuilt(property.propertyType) && (
-                <div className="rounded-xl bg-white shadow-sm p-4 text-center">
-                  <p className="font-serif text-base font-bold text-stone-900 sm:text-xl">{property.yearBuilt || 'N/A'}</p>
-                  <p className="mt-1 text-xs text-stone-500">Year Built</p>
-                </div>
-              )}
+
             </div>
 
             {/* Description */}
@@ -332,10 +350,6 @@ export default function PropertyDetailPage() {
                     ['Parking Spaces', property.parkingSpaces || 'N/A'],
                   ] : []),
                   ['Area', formatArea(property.area, property.areaUnit)],
-                  ...(showYearBuilt(property.propertyType) ? [
-                    ['Year Built', property.yearBuilt || 'N/A'],
-                  ] : []),
-                  ['Views', property.viewsCount?.toLocaleString() || '0'],
                 ].map(([label, value]) => (
                   <div key={String(label)} className="bg-white p-4">
                     <p className="text-xs text-stone-500">{label}</p>
