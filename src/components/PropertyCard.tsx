@@ -84,9 +84,9 @@ export default function PropertyCard({ property, index = 0 }: Props) {
           <h3 className="text-lg font-bold text-primary-600 transition-colors">
             {property.title}
           </h3>
-          <p className="mt-1 text-sm font-bold text-stone-700" style={{ fontFamily: 'Crimson Text, serif' }}>
+          <p className="mt-1 text-base font-bold text-stone-700" style={{ fontFamily: 'Crimson Text, serif' }}>
             ₹{property.price.toLocaleString('en-IN')}
-            {property.listingType === 'RENT' && <span className="text-xs font-normal"> /mo</span>}
+            {property.listingType === 'RENT' && <span className="text-sm font-normal"> /mo</span>}
           </p>
           <p className="mt-0.5 text-sm text-stone-500">
             {property.city}, {property.state}
