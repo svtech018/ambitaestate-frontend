@@ -153,6 +153,13 @@ export const adminPropertyService = {
     return data.data;
   },
 
+  async updateStatus(id: number, status: AdminProperty['status']): Promise<AdminProperty> {
+    const { data } = await api.patch<ApiResponse<AdminProperty>>(
+      `/admin/properties/${id}/status?status=${encodeURIComponent(status)}`
+    );
+    return data.data;
+  },
+
   async remove(id: number): Promise<void> {
     await api.delete(`/admin/properties/${id}`);
   },
