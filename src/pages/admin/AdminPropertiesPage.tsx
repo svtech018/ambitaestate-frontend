@@ -6,9 +6,23 @@ import type { AdminProperty, PropertyStatus } from '../../types';
 
 const propertyStatuses: PropertyStatus[] = ['ACTIVE', 'PENDING', 'SOLD', 'WITHDRAWN'];
 
+function includesIgnoreCase(value: string | null | undefined, query: string) {
+  return (value ?? '').toLowerCase().includes(query.toLowerCase());
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError(error)) {
+    const payload = error.response?.data as { message?: string } | undefined;
+    return payload?.message ?? fallback;
+  }
+  return fallback;
+}
+
 export default function AdminPropertiesPage() {
   const navigate = useNavigate();
   const [properties, setProperties] = useState<AdminProperty[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'success' | 'error'>('success');
 
@@ -22,15 +36,19 @@ export default function AdminPropertiesPage() {
   const [filterStatus, setFilterStatus] = useState<PropertyStatus | ''>('');
 
   const filteredProperties = properties.filter((p) => {
-    if (searchQuery && !p.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    if (searchQuery && !includesIgnoreCase(p.title, searchQuery)) return false;
     if (filterLocation) {
       const loc = filterLocation.toLowerCase();
-      if (!p.city.toLowerCase().includes(loc) && !p.state.toLowerCase().includes(loc)) return false;
+      const cityMatch = includesIgnoreCase(p.city, loc);
+      const stateMatch = includesIgnoreCase(p.state, loc);
+      if (!cityMatch && !stateMatch) return false;
     }
-    if (filterMinPrice && p.price < Number(filterMinPrice)) return false;
-    if (filterMaxPrice && p.price > Number(filterMaxPrice)) return false;
-    if (filterMinArea && p.area < Number(filterMinArea)) return false;
-    if (filterMaxArea && p.area > Number(filterMaxArea)) return false;
+    const price = Number(p.price ?? 0);
+    const area = Number(p.area ?? 0);
+    if (filterMinPrice && price < Number(filterMinPrice)) return false;
+    if (filterMaxPrice && price > Number(filterMaxPrice)) return false;
+    if (filterMinArea && area < Number(filterMinArea)) return false;
+    if (filterMaxArea && area > Number(filterMaxArea)) return false;
     if (filterStatus && p.status !== filterStatus) return false;
     return true;
   });
@@ -45,7 +63,9 @@ export default function AdminPropertiesPage() {
     setFilterStatus('');
   };
 
-  const hasActiveFilters = searchQuery || filterLocation || filterMinPrice || filterMaxPrice || filterMinArea || filterMaxArea || filterStatus;
+  const hasActiveFilters = Boolean(
+    searchQuery || filterLocation || filterMinPrice || filterMaxPrice || filterMinArea || filterMaxArea || filterStatus
+  );
 
   const showMessage = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
     setMessage(msg);
@@ -53,35 +73,51 @@ export default function AdminPropertiesPage() {
     setTimeout(() => setMessage(''), 5000);
   }, []);
 
-  const loadProperties = async () => {
+  const loadProperties = useCallback(async () => {
     const page = await adminPropertyService.getAll(0, 500);
-    setProperties(page.content);
-  };
-
-  useEffect(() => {
-    void loadProperties().catch(() => setProperties([]));
+    setProperties(page.content ?? []);
   }, []);
 
-  const markAsSold = async (property: AdminProperty) => {
-    if (!property.id) return;
-    await adminPropertyService.update(property.id, { ...property, status: 'SOLD' });
-    showMessage(`"${property.title}" marked as sold.`);
-    await loadProperties();
+  useEffect(() => {
+    setLoading(true);
+    void loadProperties()
+      .catch((error) => {
+        setProperties([]);
+        showMessage(getErrorMessage(error, 'Unable to load properties.'), 'error');
+      })
+      .finally(() => setLoading(false));
+  }, [loadProperties, showMessage]);
+
+  const changeStatus = async (property: AdminProperty, status: PropertyStatus) => {
+    if (!property.id || property.status === status) return;
+    setUpdatingId(property.id);
+    try {
+      const updated = await adminPropertyService.updateStatus(property.id, status);
+      setProperties((current) =>
+        current.map((item) => (item.id === property.id ? { ...item, ...updated, status } : item))
+      );
+      showMessage(`"${property.title}" marked as ${status}.`);
+    } catch (error) {
+      showMessage(getErrorMessage(error, 'Unable to update property status.'), 'error');
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
-  const removeProperty = async (id?: number) => {
-    if (!id) return;
+  const removeProperty = async (property: AdminProperty) => {
+    if (!property.id) return;
+    const confirmed = window.confirm(`Delete "${property.title}"? This cannot be undone.`);
+    if (!confirmed) return;
+
+    setUpdatingId(property.id);
     try {
-      await adminPropertyService.remove(id);
+      await adminPropertyService.remove(property.id);
+      setProperties((current) => current.filter((item) => item.id !== property.id));
       showMessage('Property deleted successfully.');
-      await loadProperties();
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const msg = (error.response?.data as { message?: string } | undefined)?.message;
-        showMessage(msg ?? 'Unable to delete property. Please try again.', 'error');
-      } else {
-        showMessage('Unable to delete property. Please try again.', 'error');
-      }
+      showMessage(getErrorMessage(error, 'Unable to delete property. Please try again.'), 'error');
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -211,7 +247,11 @@ export default function AdminPropertiesPage() {
           )}
         </div>
 
-        {properties.length === 0 ? (
+        {loading ? (
+          <div className="rounded-xl border-2 border-dashed border-stone-200 py-16 text-center">
+            <p className="text-lg font-medium text-stone-400">Loading properties…</p>
+          </div>
+        ) : properties.length === 0 ? (
           <div className="rounded-xl border-2 border-dashed border-stone-200 py-16 text-center">
             <p className="text-lg font-medium text-stone-400">No properties yet</p>
             <p className="mt-1 text-sm text-stone-400">Click &quot;+ Add Property&quot; to create your first listing.</p>
@@ -236,38 +276,61 @@ export default function AdminPropertiesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {filteredProperties.map((property) => (
-                  <tr key={property.id} className="transition-colors hover:bg-stone-50">
-                    <td className="px-4 py-3.5 font-medium text-stone-900">{property.title}</td>
-                    <td className="px-4 py-3.5 text-stone-600">
-                      <span className="inline-block rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">{property.listingType}</span>
-                    </td>
-                    <td className="px-4 py-3.5 text-stone-600">{property.city}, {property.state}</td>
-                    <td className="px-4 py-3.5 font-medium text-stone-900">&#8377;{property.price?.toLocaleString('en-IN')}</td>
-                    <td className="px-4 py-3.5">
-                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        property.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' :
-                        property.status === 'PENDING' ? 'bg-amber-50 text-amber-700' :
-                        property.status === 'SOLD' ? 'bg-blue-50 text-blue-700' :
-                        'bg-stone-100 text-stone-600'
-                      }`}>{property.status}</span>
-                    </td>
-                    <td className="px-4 py-3.5 text-stone-600">
-                      {property.featured ? (
-                        <span className="inline-flex items-center gap-1 text-primary-600"><svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg> Yes</span>
-                      ) : <span className="text-stone-400">No</span>}
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button type="button" onClick={() => navigate(`/admin/properties/${property.id}/edit`)} className="rounded-lg bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 transition-colors hover:bg-primary-100">Edit</button>
-                        {property.status !== 'SOLD' && (
-                          <button type="button" onClick={() => void markAsSold(property)} className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100">Mark Sold</button>
-                        )}
-                        <button type="button" onClick={() => void removeProperty(property.id)} className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100">Delete</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {filteredProperties.map((property) => {
+                  const busy = updatingId === property.id;
+                  return (
+                    <tr key={property.id} className="transition-colors hover:bg-stone-50">
+                      <td className="px-4 py-3.5 font-medium text-stone-900">{property.title}</td>
+                      <td className="px-4 py-3.5 text-stone-600">
+                        <span className="inline-block rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">{property.listingType}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-stone-600">{property.city || '—'}, {property.state || '—'}</td>
+                      <td className="px-4 py-3.5 font-medium text-stone-900">&#8377;{Number(property.price ?? 0).toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-3.5">
+                        <select
+                          value={property.status}
+                          disabled={busy}
+                          onChange={(e) => void changeStatus(property, e.target.value as PropertyStatus)}
+                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary-300 disabled:opacity-60 ${
+                            property.status === 'ACTIVE' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' :
+                            property.status === 'PENDING' ? 'border-amber-200 bg-amber-50 text-amber-700' :
+                            property.status === 'SOLD' ? 'border-blue-200 bg-blue-50 text-blue-700' :
+                            'border-stone-200 bg-stone-100 text-stone-600'
+                          }`}
+                        >
+                          {propertyStatuses.map((status) => (
+                            <option key={status} value={status}>{status}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-4 py-3.5 text-stone-600">
+                        {property.featured ? (
+                          <span className="inline-flex items-center gap-1 text-primary-600"><svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg> Yes</span>
+                        ) : <span className="text-stone-400">No</span>}
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => navigate(`/admin/properties/${property.id}/edit`)}
+                            className="rounded-lg bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 transition-colors hover:bg-primary-100 disabled:opacity-60"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void removeProperty(property)}
+                            className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-60"
+                          >
+                            {busy ? 'Working…' : 'Delete'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
