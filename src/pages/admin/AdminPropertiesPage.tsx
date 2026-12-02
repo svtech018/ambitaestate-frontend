@@ -92,10 +92,8 @@ export default function AdminPropertiesPage() {
     if (!property.id || property.status === status) return;
     setUpdatingId(property.id);
     try {
-      const updated = await adminPropertyService.updateStatus(property.id, status);
-      setProperties((current) =>
-        current.map((item) => (item.id === property.id ? { ...item, ...updated, status } : item))
-      );
+      await adminPropertyService.updateStatus(property.id, status);
+      await loadProperties();
       showMessage(`"${property.title}" marked as ${status}.`);
     } catch (error) {
       showMessage(getErrorMessage(error, 'Unable to update property status.'), 'error');
@@ -112,7 +110,7 @@ export default function AdminPropertiesPage() {
     setUpdatingId(property.id);
     try {
       await adminPropertyService.remove(property.id);
-      setProperties((current) => current.filter((item) => item.id !== property.id));
+      await loadProperties();
       showMessage('Property deleted successfully.');
     } catch (error) {
       showMessage(getErrorMessage(error, 'Unable to delete property. Please try again.'), 'error');
@@ -276,10 +274,10 @@ export default function AdminPropertiesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {filteredProperties.map((property) => {
+                {filteredProperties.map((property, index) => {
                   const busy = updatingId === property.id;
                   return (
-                    <tr key={property.id} className="transition-colors hover:bg-stone-50">
+                    <tr key={`${property.id}-${property.createdAt ?? index}`} className="transition-colors hover:bg-stone-50">
                       <td className="px-4 py-3.5 font-medium text-stone-900">{property.title}</td>
                       <td className="px-4 py-3.5 text-stone-600">
                         <span className="inline-block rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700">{property.listingType}</span>
